@@ -8,7 +8,7 @@ public sealed class NvidiaGpuInfo
 {
     private readonly nint device;
 
-    private readonly uint[] fanSpeeds;
+    private readonly uint?[] fanSpeeds;
 
     private static bool useLegacyThrottleReasons;
 
@@ -38,34 +38,34 @@ public sealed class NvidiaGpuInfo
     public GpuArchitecture Architecture { get; }
 
     // CUDA Compute Capability major number
-    public int ComputeCapabilityMajor { get; }
+    public int? ComputeCapabilityMajor { get; }
 
     // CUDA Compute Capability minor number
-    public int ComputeCapabilityMinor { get; }
+    public int? ComputeCapabilityMinor { get; }
 
     // CUDA core count
-    public uint CoreCount { get; }
+    public uint? CoreCount { get; }
 
     // PCI Bus ID string: ex. "0000:01:00.0"
     public string PciBusId { get; }
 
     // Maximum PCIe link generation
-    public uint MaxPcieLinkGeneration { get; }
+    public uint? MaxPcieLinkGeneration { get; }
 
     // Maximum PCIe lane width
-    public uint MaxPcieLinkWidth { get; }
+    public uint? MaxPcieLinkWidth { get; }
 
     // Maximum Graphics clock in MHz
-    public uint MaxClockGraphics { get; }
+    public uint? MaxClockGraphics { get; }
 
     // Maximum SM clock in MHz
-    public uint MaxClockSm { get; }
+    public uint? MaxClockSm { get; }
 
     // Maximum Memory clock in MHz
-    public uint MaxClockMemory { get; }
+    public uint? MaxClockMemory { get; }
 
     // Maximum Video clock in MHz
-    public uint MaxClockVideo { get; }
+    public uint? MaxClockVideo { get; }
 
     // ReSharper restore IdentifierTypo
     // ReSharper disable CommentTypo
@@ -82,55 +82,55 @@ public sealed class NvidiaGpuInfo
 
     // ReSharper disable CommentTypo
 
-    public uint GpuUtilization { get; private set; }
-    public uint MemoryUtilization { get; private set; }
+    public uint? GpuUtilization { get; private set; }
+    public uint? MemoryUtilization { get; private set; }
 
-    public ulong MemoryTotal { get; private set; }
-    public ulong MemoryFree { get; private set; }
-    public ulong MemoryUsed { get; private set; }
+    public ulong? MemoryTotal { get; private set; }
+    public ulong? MemoryFree { get; private set; }
+    public ulong? MemoryUsed { get; private set; }
 
-    public uint PowerUsage { get; private set; }
-    public uint PowerLimit { get; private set; }
+    public uint? PowerUsage { get; private set; }
+    public uint? PowerLimit { get; private set; }
 
     // Power limit default value in mW
-    public uint PowerLimitDefault { get; private set; }
+    public uint? PowerLimitDefault { get; private set; }
 
     // Power limit minimum value in mW
-    public uint PowerLimitMin { get; private set; }
+    public uint? PowerLimitMin { get; private set; }
 
     // Power limit maximum value in mW
-    public uint PowerLimitMax { get; private set; }
+    public uint? PowerLimitMax { get; private set; }
 
-    public uint Temperature { get; private set; }
+    public uint? Temperature { get; private set; }
 
-    // Memory temperature in Celsius (0 for unsupported models)
-    public uint MemoryTemperature { get; private set; }
+    // Memory temperature in Celsius (null for unsupported models)
+    public uint? MemoryTemperature { get; private set; }
 
-    public uint ClockGraphics { get; private set; }
-    public uint ClockSm { get; private set; }
-    public uint ClockMemory { get; private set; }
-    public uint ClockVideo { get; private set; }
+    public uint? ClockGraphics { get; private set; }
+    public uint? ClockSm { get; private set; }
+    public uint? ClockMemory { get; private set; }
+    public uint? ClockVideo { get; private set; }
 
-    public uint PcieThroughputTx { get; private set; }
-    public uint PcieThroughputRx { get; private set; }
+    public uint? PcieThroughputTx { get; private set; }
+    public uint? PcieThroughputRx { get; private set; }
 
     // NVENC encoder utilization in percent
-    public uint EncoderUtilization { get; private set; }
+    public uint? EncoderUtilization { get; private set; }
 
     // NVDEC decoder utilization in percent
-    public uint DecoderUtilization { get; private set; }
+    public uint? DecoderUtilization { get; private set; }
 
-    // Performance state (P0-P12/Unknown)
+    // Performance state (P0-P15/Unknown)
     public GpuPerformanceState PerformanceState { get; private set; }
 
     // Clock throttle reason bit flags
-    public ulong ThrottleReasons { get; private set; }
+    public ulong? ThrottleReasons { get; private set; }
 
     // Current PCIe link generation
-    public uint PcieLinkGeneration { get; private set; }
+    public uint? PcieLinkGeneration { get; private set; }
 
     // Current PCIe lane width
-    public uint PcieLinkWidth { get; private set; }
+    public uint? PcieLinkWidth { get; private set; }
 
     // ReSharper restore CommentTypo
 
@@ -138,7 +138,7 @@ public sealed class NvidiaGpuInfo
     // Constructor
     //--------------------------------------------------------------------
 
-    public NvidiaGpuInfo(nint device)
+    internal NvidiaGpuInfo(nint device)
     {
         this.device = device;
 
@@ -163,275 +163,137 @@ public sealed class NvidiaGpuInfo
             Architecture = GpuArchitecture.Unknown;
         }
 
-        if (NvmlDeviceGetCudaComputeCapability(device, out var major, out var minor) == NvmlReturn.Success)
-        {
-            ComputeCapabilityMajor = major;
-            ComputeCapabilityMinor = minor;
-        }
+        var ret = NvmlDeviceGetCudaComputeCapability(device, out var major, out var minor);
+        ComputeCapabilityMajor = ReadValue(ret, major);
+        ComputeCapabilityMinor = ReadValue(ret, minor);
 
-        if (NvmlDeviceGetNumGpuCores(device, out var cores) == NvmlReturn.Success)
-        {
-            CoreCount = cores;
-        }
+        CoreCount = ReadValue(GetCoreCount(out var cores), cores);
 
         PciBusId = NvmlDeviceGetPciInfo(device, out var pci) == NvmlReturn.Success ? pci.BusId : string.Empty;
 
-        if (NvmlDeviceGetMaxPcieLinkGeneration(device, out var maxGen) == NvmlReturn.Success)
-        {
-            MaxPcieLinkGeneration = maxGen;
-        }
+        MaxPcieLinkGeneration = ReadValue(NvmlDeviceGetMaxPcieLinkGeneration(device, out var maxGen), maxGen);
+        MaxPcieLinkWidth = ReadValue(NvmlDeviceGetMaxPcieLinkWidth(device, out var maxWidth), maxWidth);
 
-        if (NvmlDeviceGetMaxPcieLinkWidth(device, out var maxWidth) == NvmlReturn.Success)
-        {
-            MaxPcieLinkWidth = maxWidth;
-        }
+        MaxClockGraphics = ReadValue(NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Graphics, out var mc0), mc0);
+        MaxClockSm = ReadValue(NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Sm, out var mc1), mc1);
+        MaxClockMemory = ReadValue(NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Mem, out var mc2), mc2);
+        MaxClockVideo = ReadValue(NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Video, out var mc3), mc3);
 
-        if (NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Graphics, out var mc0) == NvmlReturn.Success)
-        {
-            MaxClockGraphics = mc0;
-        }
-
-        if (NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Sm, out var mc1) == NvmlReturn.Success)
-        {
-            MaxClockSm = mc1;
-        }
-
-        if (NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Mem, out var mc2) == NvmlReturn.Success)
-        {
-            MaxClockMemory = mc2;
-        }
-
-        if (NvmlDeviceGetMaxClockInfo(device, NvmlClockType.Video, out var mc3) == NvmlReturn.Success)
-        {
-            MaxClockVideo = mc3;
-        }
-
-        if (NvmlDeviceGetNumFans(device, out var fanCount) == NvmlReturn.Success)
+        if (GetFanCount(out var fanCount) == NvmlReturn.Success)
         {
             FanCount = fanCount;
         }
 
-        fanSpeeds = new uint[FanCount];
+        fanSpeeds = new uint?[FanCount];
+    }
+
+    private NvmlReturn GetCoreCount(out uint cores)
+    {
+        try
+        {
+            return NvmlDeviceGetNumGpuCores(device, out cores);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            cores = 0;
+            return NvmlReturn.FunctionNotFound;
+        }
+    }
+
+    private NvmlReturn GetFanCount(out uint fanCount)
+    {
+        try
+        {
+            return NvmlDeviceGetNumFans(device, out fanCount);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            fanCount = 0;
+        }
+
+        while (NvmlDeviceGetFanSpeed(device, fanCount, out _) == NvmlReturn.Success)
+        {
+            fanCount++;
+        }
+
+        return NvmlReturn.Success;
     }
 
     //--------------------------------------------------------------------
     // Fan
     //--------------------------------------------------------------------
 
-    public uint GetFanSpeed(int index) => (index >= 0) && (index < FanCount) ? fanSpeeds[index] : 0;
+    public uint? GetFanSpeed(int index) => (index >= 0) && (index < FanCount) ? fanSpeeds[index] : null;
 
     //--------------------------------------------------------------------
     // Update
     //--------------------------------------------------------------------
 
-    public void Update()
+    public bool Update()
     {
-        if (NvmlDeviceGetUtilizationRates(device, out var utilization) == NvmlReturn.Success)
-        {
-            GpuUtilization = utilization.Gpu;
-            MemoryUtilization = utilization.Memory;
-        }
-        else
-        {
-            GpuUtilization = 0;
-            MemoryUtilization = 0;
-        }
+        var updated = false;
 
-        if (NvmlDeviceGetMemoryInfo(device, out var memory) == NvmlReturn.Success)
-        {
-            MemoryTotal = memory.Total;
-            MemoryFree = memory.Free;
-            MemoryUsed = memory.Used;
-        }
-        else
-        {
-            MemoryTotal = 0;
-            MemoryFree = 0;
-            MemoryUsed = 0;
-        }
+        var ret = NvmlDeviceGetUtilizationRates(device, out var utilization);
+        GpuUtilization = ReadValue(ret, utilization.Gpu, ref updated);
+        MemoryUtilization = ReadValue(ret, utilization.Memory, ref updated);
 
-        if (NvmlDeviceGetPowerUsage(device, out var powerUsage) == NvmlReturn.Success)
-        {
-            PowerUsage = powerUsage;
-        }
-        else
-        {
-            PowerUsage = 0;
-        }
+        ret = NvmlDeviceGetMemoryInfo(device, out var memory);
+        MemoryTotal = ReadValue(ret, memory.Total, ref updated);
+        MemoryFree = ReadValue(ret, memory.Free, ref updated);
+        MemoryUsed = ReadValue(ret, memory.Used, ref updated);
 
-        if (NvmlDeviceGetEnforcedPowerLimit(device, out var powerLimit) == NvmlReturn.Success)
-        {
-            PowerLimit = powerLimit;
-        }
-        else
-        {
-            PowerLimit = 0;
-        }
+        PowerUsage = ReadValue(NvmlDeviceGetPowerUsage(device, out var powerUsage), powerUsage, ref updated);
+        PowerLimit = ReadValue(NvmlDeviceGetEnforcedPowerLimit(device, out var powerLimit), powerLimit, ref updated);
+        PowerLimitDefault = ReadValue(NvmlDeviceGetPowerManagementDefaultLimit(device, out var defLimit), defLimit, ref updated);
 
-        if (NvmlDeviceGetPowerManagementDefaultLimit(device, out var defLimit) == NvmlReturn.Success)
-        {
-            PowerLimitDefault = defLimit;
-        }
-        else
-        {
-            PowerLimitDefault = 0;
-        }
+        ret = NvmlDeviceGetPowerManagementLimitConstraints(device, out var minLimit, out var maxLimit);
+        PowerLimitMin = ReadValue(ret, minLimit, ref updated);
+        PowerLimitMax = ReadValue(ret, maxLimit, ref updated);
 
-        if (NvmlDeviceGetPowerManagementLimitConstraints(device, out var minLimit, out var maxLimit) == NvmlReturn.Success)
-        {
-            PowerLimitMin = minLimit;
-            PowerLimitMax = maxLimit;
-        }
-        else
-        {
-            PowerLimitMin = 0;
-            PowerLimitMax = 0;
-        }
-
-        if (NvmlDeviceGetTemperature(device, NvmlTemperatureSensors.Gpu, out var temperature) == NvmlReturn.Success)
-        {
-            Temperature = temperature;
-        }
-        else
-        {
-            Temperature = 0;
-        }
-
-        if (NvmlDeviceGetTemperature(device, NvmlTemperatureSensors.Memory, out var memTemp) == NvmlReturn.Success)
-        {
-            MemoryTemperature = memTemp;
-        }
-        else
-        {
-            MemoryTemperature = 0;
-        }
+        Temperature = ReadValue(NvmlDeviceGetTemperature(device, NvmlTemperatureSensors.Gpu, out var temperature), temperature, ref updated);
+        MemoryTemperature = ReadValue(GetMemoryTemperature(out var memTemp), memTemp, ref updated);
 
         for (var i = 0u; i < FanCount; i++)
         {
-            if (NvmlDeviceGetFanSpeed(device, i, out var fanSpeed) == NvmlReturn.Success)
-            {
-                fanSpeeds[i] = fanSpeed;
-            }
-            else
-            {
-                fanSpeeds[i] = 0;
-            }
+            fanSpeeds[i] = ReadValue(NvmlDeviceGetFanSpeed(device, i, out var fanSpeed), fanSpeed, ref updated);
         }
 
-        if (NvmlDeviceGetClockInfo(device, NvmlClockType.Graphics, out var clock0) == NvmlReturn.Success)
-        {
-            ClockGraphics = clock0;
-        }
-        else
-        {
-            ClockGraphics = 0;
-        }
+        ClockGraphics = ReadValue(NvmlDeviceGetClockInfo(device, NvmlClockType.Graphics, out var clock0), clock0, ref updated);
+        ClockSm = ReadValue(NvmlDeviceGetClockInfo(device, NvmlClockType.Sm, out var clock1), clock1, ref updated);
+        ClockMemory = ReadValue(NvmlDeviceGetClockInfo(device, NvmlClockType.Mem, out var clock2), clock2, ref updated);
+        ClockVideo = ReadValue(NvmlDeviceGetClockInfo(device, NvmlClockType.Video, out var clock3), clock3, ref updated);
 
-        if (NvmlDeviceGetClockInfo(device, NvmlClockType.Sm, out var clock1) == NvmlReturn.Success)
-        {
-            ClockSm = clock1;
-        }
-        else
-        {
-            ClockSm = 0;
-        }
+        PcieThroughputTx = ReadValue(NvmlDeviceGetPcieThroughput(device, NvmlPcieUtilCounter.TxBytes, out var txBytes), txBytes, ref updated);
+        PcieThroughputRx = ReadValue(NvmlDeviceGetPcieThroughput(device, NvmlPcieUtilCounter.RxBytes, out var rxBytes), rxBytes, ref updated);
 
-        if (NvmlDeviceGetClockInfo(device, NvmlClockType.Mem, out var clock2) == NvmlReturn.Success)
-        {
-            ClockMemory = clock2;
-        }
-        else
-        {
-            ClockMemory = 0;
-        }
+        EncoderUtilization = ReadValue(NvmlDeviceGetEncoderUtilization(device, out var encUtil, out _), encUtil, ref updated);
+        DecoderUtilization = ReadValue(NvmlDeviceGetDecoderUtilization(device, out var decUtil, out _), decUtil, ref updated);
 
-        if (NvmlDeviceGetClockInfo(device, NvmlClockType.Video, out var clock3) == NvmlReturn.Success)
-        {
-            ClockVideo = clock3;
-        }
-        else
-        {
-            ClockVideo = 0;
-        }
+        PerformanceState = ReadValue(NvmlDeviceGetPerformanceState(device, out var pState), (GpuPerformanceState)(int)pState, ref updated) ?? GpuPerformanceState.Unknown;
 
-        if (NvmlDeviceGetPcieThroughput(device, NvmlPcieUtilCounter.TxBytes, out var txBytes) == NvmlReturn.Success)
-        {
-            PcieThroughputTx = txBytes;
-        }
-        else
-        {
-            PcieThroughputTx = 0;
-        }
+        ThrottleReasons = ReadValue(GetThrottleReasons(out var reasons), reasons, ref updated);
 
-        if (NvmlDeviceGetPcieThroughput(device, NvmlPcieUtilCounter.RxBytes, out var rxBytes) == NvmlReturn.Success)
-        {
-            PcieThroughputRx = rxBytes;
-        }
-        else
-        {
-            PcieThroughputRx = 0;
-        }
+        PcieLinkGeneration = ReadValue(NvmlDeviceGetCurrPcieLinkGeneration(device, out var linkGen), linkGen, ref updated);
+        PcieLinkWidth = ReadValue(NvmlDeviceGetCurrPcieLinkWidth(device, out var linkWidth), linkWidth, ref updated);
 
-        if (NvmlDeviceGetEncoderUtilization(device, out var encUtil, out _) == NvmlReturn.Success)
-        {
-            EncoderUtilization = encUtil;
-        }
-        else
-        {
-            EncoderUtilization = 0;
-        }
-
-        if (NvmlDeviceGetDecoderUtilization(device, out var decUtil, out _) == NvmlReturn.Success)
-        {
-            DecoderUtilization = decUtil;
-        }
-        else
-        {
-            DecoderUtilization = 0;
-        }
-
-        if (NvmlDeviceGetPerformanceState(device, out var pState) == NvmlReturn.Success)
-        {
-            PerformanceState = (GpuPerformanceState)(int)pState;
-        }
-        else
-        {
-            PerformanceState = GpuPerformanceState.Unknown;
-        }
-
-        ThrottleReasons = GetThrottleReasons();
-
-        if (NvmlDeviceGetCurrPcieLinkGeneration(device, out var linkGen) == NvmlReturn.Success)
-        {
-            PcieLinkGeneration = linkGen;
-        }
-        else
-        {
-            PcieLinkGeneration = 0;
-        }
-
-        if (NvmlDeviceGetCurrPcieLinkWidth(device, out var linkWidth) == NvmlReturn.Success)
-        {
-            PcieLinkWidth = linkWidth;
-        }
-        else
-        {
-            PcieLinkWidth = 0;
-        }
+        return updated;
     }
 
-    private ulong GetThrottleReasons()
+    private NvmlReturn GetMemoryTemperature(out uint temperature)
+    {
+        var field = new NvmlFieldValue { FieldId = NVML_FI_DEV_MEMORY_TEMP };
+        var ret = NvmlDeviceGetFieldValues(device, 1, ref field);
+        temperature = (uint)field.Value;
+        return ret == NvmlReturn.Success ? field.Return : ret;
+    }
+
+    private NvmlReturn GetThrottleReasons(out ulong reasons)
     {
         if (!useLegacyThrottleReasons)
         {
             try
             {
-                if (NvmlDeviceGetCurrentClocksEventReasons(device, out var reasons) == NvmlReturn.Success)
-                {
-                    return reasons;
-                }
-
-                return 0;
+                return NvmlDeviceGetCurrentClocksEventReasons(device, out reasons);
             }
             catch (EntryPointNotFoundException)
             {
@@ -439,17 +301,22 @@ public sealed class NvidiaGpuInfo
             }
         }
 
-        if (NvmlDeviceGetCurrentClocksThrottleReasons(device, out var legacyReasons) == NvmlReturn.Success)
-        {
-            return legacyReasons;
-        }
-
-        return 0;
+        return NvmlDeviceGetCurrentClocksThrottleReasons(device, out reasons);
     }
 
     //--------------------------------------------------------------------
     // Helper
     //--------------------------------------------------------------------
+
+    private static T? ReadValue<T>(NvmlReturn ret, T value)
+        where T : struct => ret == NvmlReturn.Success ? value : null;
+
+    private static T? ReadValue<T>(NvmlReturn ret, T value, ref bool updated)
+        where T : struct
+    {
+        updated |= ret == NvmlReturn.Success;
+        return ReadValue(ret, value);
+    }
 
     private static string ReadString(NvmlReturn ret, ReadOnlySpan<byte> buffer)
     {

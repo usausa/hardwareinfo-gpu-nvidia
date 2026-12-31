@@ -15,8 +15,18 @@ public enum GpuBrand
     GeForce = 5,
     Titan = 6,
     NvidiaVApps = 7,
-    GeForceRtx = 8,
-    Titan2 = 9
+    NvidiaVpc = 8,
+    NvidiaVcs = 9,
+    NvidiaVws = 10,
+    NvidiaCloudGaming = 11,
+    QuadroRtx = 12,
+    NvidiaRtx = 13,
+    Nvidia = 14,
+    GeForceRtx = 15,
+    TitanRtx = 16,
+    NvidiaDla = 17,
+    NvidiaVGameDev = 18,
+    NvidiaNpu = 19
 }
 
 public enum GpuArchitecture : uint
@@ -30,6 +40,10 @@ public enum GpuArchitecture : uint
     Ada = 8,
     Hopper = 9,
     Blackwell = 10,
+    Dla = 11,
+    Dla2 = 12,
+    Rubin = 13,
+    Npu3 = 15,
     Unknown = 0xFFFFFFFF
 }
 
@@ -44,7 +58,13 @@ public enum GpuPerformanceState
     P6 = 6,
     P7 = 7,
     P8 = 8,
+    P9 = 9,
+    P10 = 10,
+    P11 = 11,
     P12 = 12,
+    P13 = 13,
+    P14 = 14,
+    P15 = 15,
     Unknown = 32
 }
 // ReSharper restore IdentifierTypo

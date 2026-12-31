@@ -3,6 +3,9 @@
     <Project Path="ExampleGpuInfo/ExampleGpuInfo.csproj" DefaultStartup="true" />
     <Project Path="HardwareInfo.Gpu.Nvidia/HardwareInfo.Gpu.Nvidia.csproj" />
   </Folder>
+  <Folder Name="/Test/">
+    <Project Path="HardwareInfo.Gpu.Nvidia.Tests/HardwareInfo.Gpu.Nvidia.Tests.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />

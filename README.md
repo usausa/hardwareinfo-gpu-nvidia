@@ -42,6 +42,5 @@ finally
 
 ## TODO?
 
-- Dynamic loading
 - Linux support
 - NVAPI

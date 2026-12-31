@@ -10,7 +10,6 @@ using System.Text;
 // ReSharper disable InconsistentNaming
 // ReSharper disable StringLiteralTypo
 // ReSharper disable RedundantUnsafeContext
-#pragma warning disable CA5392
 internal static partial class NativeMethods
 {
     //------------------------------------------------------------------------
@@ -43,8 +42,7 @@ internal static partial class NativeMethods
 
     public enum NvmlTemperatureSensors : uint
     {
-        Gpu = 0,
-        Memory = 1
+        Gpu = 0
     }
 
     public enum NvmlBrandType : uint
@@ -57,8 +55,18 @@ internal static partial class NativeMethods
         GeForce = 5,
         Titan = 6,
         NvidiaVapps = 7,
-        GeForceRtx = 8,
-        Titan2 = 9
+        NvidiaVpc = 8,
+        NvidiaVcs = 9,
+        NvidiaVws = 10,
+        NvidiaCloudGaming = 11,
+        QuadroRtx = 12,
+        NvidiaRtx = 13,
+        Nvidia = 14,
+        GeForceRtx = 15,
+        TitanRtx = 16,
+        NvidiaDla = 17,
+        NvidiaVGameDev = 18,
+        NvidiaNpu = 19
     }
 
     public enum NvmlDeviceArchitecture : uint
@@ -72,6 +80,10 @@ internal static partial class NativeMethods
         Ada = 8,
         Hopper = 9,
         Blackwell = 10,
+        Dla = 11,
+        Dla2 = 12,
+        Rubin = 13,
+        Npu3 = 15,
         Unknown = 0xFFFFFFFF
     }
 
@@ -86,7 +98,13 @@ internal static partial class NativeMethods
         P6 = 6,
         P7 = 7,
         P8 = 8,
+        P9 = 9,
+        P10 = 10,
+        P11 = 11,
         P12 = 12,
+        P13 = 13,
+        P14 = 14,
+        P15 = 15,
         Unknown = 32
     }
 
@@ -103,6 +121,12 @@ internal static partial class NativeMethods
         TxBytes = 0,
         RxBytes = 1
     }
+
+    //------------------------------------------------------------------------
+    // Const
+    //------------------------------------------------------------------------
+
+    public const uint NVML_FI_DEV_MEMORY_TEMP = 82;
 
     //------------------------------------------------------------------------
     // Struct
@@ -168,11 +192,23 @@ internal static partial class NativeMethods
         }
     }
 
+    [StructLayout(LayoutKind.Sequential, Pack = 8)]
+    public struct NvmlFieldValue
+    {
+        public uint FieldId;
+        public uint ScopeId;
+        public long Timestamp;
+        public long LatencyUsec;
+        public uint ValueType;
+        public NvmlReturn Return;
+        public ulong Value;
+    }
+
     //------------------------------------------------------------------------
     // Method
     //------------------------------------------------------------------------
 
-    private const string NvmlDll = "nvml.dll";
+    public const string NvmlDll = "nvml.dll";
 
     [LibraryImport(NvmlDll, EntryPoint = "nvmlInit_v2")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -217,6 +253,10 @@ internal static partial class NativeMethods
     [LibraryImport(NvmlDll, EntryPoint = "nvmlDeviceGetTemperature")]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial NvmlReturn NvmlDeviceGetTemperature(IntPtr device, NvmlTemperatureSensors sensorType, out uint temp);
+
+    [LibraryImport(NvmlDll, EntryPoint = "nvmlDeviceGetFieldValues")]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial NvmlReturn NvmlDeviceGetFieldValues(IntPtr device, int valuesCount, ref NvmlFieldValue values);
 
     // Clock
 
@@ -342,7 +382,6 @@ internal static partial class NativeMethods
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial NvmlReturn NvmlDeviceGetPowerManagementLimitConstraints(IntPtr device, out uint minLimit, out uint maxLimit);
 }
-#pragma warning restore CA5392
 // ReSharper restore InconsistentNaming
 // ReSharper restore IdentifierTypo
 // ReSharper restore CommentTypo
