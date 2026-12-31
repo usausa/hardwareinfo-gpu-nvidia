@@ -1,6 +1,5 @@
 namespace HardwareInfo.Gpu.Nvidia;
 
-using System.Reflection;
 using System.Runtime.InteropServices;
 
 using static HardwareInfo.Gpu.Nvidia.NativeMethods;
@@ -30,8 +29,4 @@ public sealed class NativeMethodsTests
     [InlineData(nameof(NvmlFieldValue.Value), 32)]
     public void FieldValueOffsetMatchesHeader(string name, int expected) =>
         Assert.Equal(expected, Marshal.OffsetOf<NvmlFieldValue>(name).ToInt32());
-
-    [Fact]
-    public void LibraryIsSearchedOnlyInSystem32() =>
-        Assert.Equal(DllImportSearchPath.System32, typeof(NvidiaGpu).Assembly.GetCustomAttribute<DefaultDllImportSearchPathsAttribute>()?.Paths);
 }

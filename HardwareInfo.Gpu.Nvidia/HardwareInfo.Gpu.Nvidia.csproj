@@ -11,12 +11,7 @@
     <Title>HardwareInfo.Gpu.Nvidia</Title>
     <Description>HardwareInfo.Gpu.Nvidia.</Description>
     <PackageTags>hardware gpu nvidia</PackageTags>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
-
-  <ItemGroup>
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="HardwareInfo.Gpu.Nvidia.Tests" />
